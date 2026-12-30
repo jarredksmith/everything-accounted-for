@@ -25,7 +25,7 @@ export default {
     const u = new URL(req.url), p = u.pathname;
     if (p.startsWith('/ws/')) {
       const code = p.slice(4);
-      if (req.headers.get('upgrade') !== 'websocket' || !/^[A-HJKMNP-Z2-9]{5}$/.test(code)) return no(400, 'bad room');
+      if (req.headers.get('upgrade') !== 'websocket' || !/^[A-HJKMNP-Z]{5}$/.test(code)) return no(400, 'bad room');
       if (!sameSite(req, u)) return no(403, 'other site');
       return env.ROOM.get(env.ROOM.idFromName(code)).fetch(req);
     }

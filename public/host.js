@@ -6,8 +6,8 @@
    No account needed. Everything here talks to /api and /ws only.
    ====================================================================== */
 (()=>{
- const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}},ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
- const clean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,''),good=s=>/^[A-HJKMNP-Z2-9]{5}$/.test(s);
+ const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}},ABC='ABCDEFGHJKMNPQRSTUVWXYZ',LOOKS={0:'Q',2:'Z',5:'S',6:'G',8:'B'};
+ const clean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/[02568]/g,c=>LOOKS[c]),good=s=>/^[A-HJKMNP-Z]{5}$/.test(s);
  const from=clean(new URLSearchParams(location.search).get('p'));let role='pc';
  const fresh=()=>{const a=new Uint32Array(5);crypto.getRandomValues(a);return[...a].map(n=>ABC[n%ABC.length]).join('')};
  let mine=LS.get('op-room');if(!good(mine||'')){mine=fresh();LS.set('op-room',mine)}
