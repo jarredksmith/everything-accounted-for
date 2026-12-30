@@ -53,7 +53,7 @@ Snippet: ${m.s}
 
 Write the page the way a real site of this kind would read, 90 to 170 words in all, with specific, believable detail. Real people wrote it. One thing on it is quietly wrong. Give 4 to 9 blocks:
 ["h","heading"] ["p","paragraph"] ["row","label","value"] ["say","username","comment"] ["small","fine print"]
-"later" is one sentence that replaces the last block when the page is reloaded, as if the page had noticed.
+"later" is one sentence, in the page’s own voice, that has quietly taken the place of the last block when the page is reloaded, as if it had always said that. Don’t mention that anything changed.
 Reply with only JSON: {"b":[["h","..."],["p","..."]],"later":"..."}`,{cache:false,effort:'low'}));
    L=(Array.isArray(r?.b)?r.b:[]).filter(x=>Array.isArray(x)&&['h','p','row','say','small'].includes(x[0])).slice(0,10).map(x=>[x[0],...x.slice(1,3).map(y=>okWeb(y,700))]);if(L.length)m.l=okWeb(r.later,240)}catch(e){askFail(e)}
   m.w=0;m.b=L?.length?L:[['h',m.t.split('|')[0].trim()],['p',m.s],['small','The rest of this page is still loading. It has been loading since 1998.']];if(S)save();done()}
@@ -131,7 +131,7 @@ THIS IS A PHONE CALL. Your words will be spoken by a voice actor. One to three s
 THE CALL SO FAR
 ${c.lines.filter(x=>x!=='Calling…').slice(-14).map(x=>x.startsWith('> ')?S.name+': '+x.slice(2):'You: '+x).join('\n')}
 ${end?'\nThis is the end of the call. Say goodbye in your own way.':''}
-Reply with only JSON: {"say":"what you say out loud","hangup":false${k==='pizza'?',"order":"what they ordered, once you have both the food and an address, otherwise empty"':''}}`,{cache:false,effort:'low'});say=okText(String(r?.say||'').replace(/[*_#\[\]]/g,''),420);order=okText(r?.order,60);if(r?.hangup===true&&c.turns>2)end=true}catch(e){askFail(e)}if(!ok())return;c.think=0}
+Reply with only JSON: {"say":"what you say out loud","hangup":false${k==='pizza'?',"order":"only the food, such as a large mushroom pizza, once you have both the food and an address, otherwise empty"':''}}`,{cache:false,effort:'low'});say=okText(String(r?.say||'').replace(/[*_#\[\]]/g,''),420);order=okText(r?.order,60).split(/,|\bdeliver|\bto \d/i)[0].trim().replace(/^[A-Z](?=[a-z])/,m=>m.toLowerCase());if(r?.hangup===true&&c.turns>2)end=true}catch(e){askFail(e)}if(!ok())return;c.think=0}
  if(!say){const i=c.i=(c.i??-1)+1;if(k==='pizza'&&c.turns>1)order=order||clip1(c.food||'one large pizza',50);if(k==='pizza'&&c.turns===1)c.food=t;say=end?o.bye:S.link?.[k]&&AFTER[k]?AFTER[k]:o.chat[i%o.chat.length];if(i>=o.chat.length+1)end=true}
  if(k==='pizza'&&order&&(c.addr||c.turns>1)&&!S.pz){S.pz={what:order,sec:rnd(75,110),day:S.day};odd(`ordered ${/^(a|an|one|two|the|\d)/i.test(order)?order:'a '+order} to a building that isn’t there`,5);logit('the player ordered a pizza ('+order+') to the office')}
  if(end)callEnd(c,say===o.bye||live()?[say]:[say,o.bye]);else callSay(c,say.split(/(?<=[.!?…])\s+(?=[A-Z“])/).reduce((a,x)=>{if(a.length&&(a.at(-1)+x).length<150)a[a.length-1]+=' '+x;else a.push(x);return a},[]),FREE)}
