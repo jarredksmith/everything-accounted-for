@@ -45,7 +45,7 @@ function typeOut(w,ch,q,dt,show){
 const put1=(w,ch,lines)=>{lines.forEach((text,i)=>(ch==='phone'?S.pq:S.queue).push({who:w,text,gen:1,...(i?{}:{ld:0})}));if(ch==='phone'&&!S.ph.on)phoneOn();save()};
 /* you spoke again before they had finished: they drop what they hadn't sent yet */
 const dropGen=(w,ch)=>{const k=ch==='phone'?'pq':'queue';let kept=false;S[k]=S[k].filter(q=>{if(q.who!==w||!q.gen)return true;if(!kept&&q.ms!=null&&q.ms<q.all*.6){kept=true;return true}return false})};
-function converse(who,text,ch){const b=bd(who),key=who+'|'+ch;b.prev=b.me;const did=instinct(who,text,ch);dropGen(who,ch);b.me=W;const c=CV[key];
+function converse(who,text,ch){const b=bd(who),key=who+'|'+ch;b.prev=b.me;const an=anchor(who,text);if(an){dropGen(who,ch);delete CV[key];b.me=W;return put1(who,ch,an)}const did=instinct(who,text,ch);dropGen(who,ch);b.me=W;const c=CV[key];
  if(c){c.n++;c.did.push(...did);c.text=text;if(!c.busy)c.at=Math.max(c.at,W+rnd(1.2,2.8));return}
  CV[key]={who,ch,n:1,re:0,did,text,day:S.day,at:W+lag(who),busy:false}}
 function cvTick(){for(const key in CV){const c=CV[key];if(c.day!==S.day||(c.who!=='dara'&&isGone(c.who)&&!(c.who==='theo'&&S.esc.st==='free'&&c.ch==='phone'))){if(!c.busy)delete CV[key];continue}
@@ -82,6 +82,7 @@ function noticed(who){if(!S)return'';const u=S.use?.d===S.day?S.use:{},o=[],n=AP
  if(who==='priya'&&n)o.push(`Their machine shows ${n} in front, open for ${mins(W-ACT.since)}.`);
  if(who==='grant'||who==='dara'){if(n)o.push(`They are looking at ${n} and have been for ${mins(W-ACT.since)}.`);if((u.cam||0)>40)o.push('They have been watching the security cameras.');if((u.game||0)>60)o.push('They have been playing Clearfield on company time.');if((u.phone||0)>60)o.push('They have been on the old cell phone a lot.')}
  if(rec&&(who==='marcy'||who==='grant'))o.push(`They have processed ${rec} records today.`);
+ if((who==='priya'||who==='grant'||who==='dara')&&S.srch?.length)o.push('They have searched the web for: '+S.srch.slice(-4).join('; ')+'.');
  const b=bd(who);if(b.me>0&&W-b.me>240)o.push(`It has been ${mins(W-b.me)} since they last wrote to you.`);
  return o.length?`WHAT YOU COULD HAVE NOTICED (use at most one, and only if it comes up naturally${far?'':'; do not list these'}):\n- ${o.join('\n- ')}`:''}
 const HUMAN=`SOUND LIKE A PERSON WITH A JOB. You are in the middle of your own workday, not waiting for this message. Vary the shape: sometimes one word, sometimes a thought split across two messages, sometimes you answer only the part you care about. Don’t end every reply with a question. Don’t repeat their words back. Don’t restate things you already said. Mention small concrete things around you (a stapler, a draft from the vent, somebody’s microwave) now and then, not every time.`;
@@ -112,8 +113,8 @@ const mailSoon=(who,subj,text,a=22,b=60)=>{(S.mq??=[]).push({who,ready:text,subj
 const reOf=s=>/^RE:/i.test(s)?s:'RE: '+s;
 function mqTick(dt){if(!S.mq?.length)return;for(const q of S.mq){if(q.busy)continue;if(isGone(q.who)){q.x=1;continue}q.sec-=dt;if(q.sec>0||WHO[q.who]&&handsFull(q.who,'mail'))continue;q.busy=1;writeMail(q)}if(S.mq.some(q=>q.x))S.mq=S.mq.filter(q=>!q.x)}
 async function writeMail(q){const who=q.who,b=bd(who),human=!!WHO[who];let t=q.ready,subj=q.ready?q.subj:reOf(q.subj);if(human){b.hold='mail';b.ch='mail'}const t0=W;
- if(!t&&live()){try{const r=await slow(ask(`${brief(who)}\n\nThis time the player sent you an EMAIL, not a chat. Ignore the chat length rule: write the body of a short reply email, under 70 words, plain text, no subject line, no signature. People answer email in between other things, so it can be brief, and it can answer only part of what was asked.\n${state()}\n${elsewhere(who,'mail')}\n${noticed(who)}\n${(q.did||[]).join(' ')}\n\nSubject: ${q.subj}\n${q.text}`,{cache:false,effort:'low'}));t=r.text.trim().slice(0,900)}catch(e){askFail(e)}}
- if(!t)t=q.did?.length&&INST(who)?INST(who).join('\n'):pick(MAILOUT[who]||['Received.'],'m'+who);
+ if(!t&&(q.pr||q.fb==null)&&live()){try{const r=await slow(ask(q.pr||`${brief(who)}\n\nThis time the player sent you an EMAIL, not a chat. Ignore the chat length rule: write the body of a short reply email, under 70 words, plain text, no subject line, no signature. People answer email in between other things, so it can be brief, and it can answer only part of what was asked.\n${state()}\n${elsewhere(who,'mail')}\n${noticed(who)}\n${(q.did||[]).join(' ')}\n\nSubject: ${q.subj}\n${q.text}`,{cache:false,effort:'low'}));t=okText(r.text,900)}catch(e){askFail(e)}}
+ if(!t&&q.fb)t=q.fb;if(!t)t=q.did?.length&&INST(who)?INST(who).join('\n'):pick(MAILOUT[who]||['Received.'],'m'+who);
  const need=human?Math.min(16,2+t.length*pace(who).char*.45):0;while(S&&playing&&W-t0<need)await new Promise(r=>setTimeout(r,250));
  if(human)b.hold='';if(!S)return;q.x=1;if(playing&&!isGone(who)){if(human)took(who,'mail');postGen(who,subj,t)}else q.x=0,q.busy=0}
 
@@ -172,6 +173,6 @@ function floorTick(dt){if((ofT-=dt)>0)return;ofT=rnd(35,95)*(1+Object.keys(S.clo
 /* ---------- the clock behind all of it ---------- */
 /* pick up the phone and your hands leave the keyboard */
 const handsOff=()=>{const c=S?.ph?.call,w=c&&Object.keys(WHO).find(onCall);if(w){typeSign(w,'chat',0);typeSign(w,'phone',0)}};
-function bodyTick(dt){W+=dt;handsOff();useTick(dt);awayTick(dt);cvTick();mqTick(dt);impulse(dt);floorTick(dt)}
+function bodyTick(dt){W+=dt;worldTick(dt);handsOff();useTick(dt);awayTick(dt);cvTick();mqTick(dt);impulse(dt);floorTick(dt)}
 /* a new day, or a different save */
 const bodyReset=()=>{for(const o of[BD,CV,AW])for(const k in o)delete o[k];W+=1000;awT=rnd(70,120);imT=rnd(130,200);ACT.since=ACT.input=W;ACT.gap=null;if(S){S.ph.ty=0;S.mq=(S.mq||[]).filter(q=>!q.x).map(q=>({...q,busy:0,sec:q.day<S.day?Math.min(q.sec,rnd(12,40)):q.sec}));[...S.queue,...S.pq].forEach(q=>{delete q.ms;delete q.ld;delete q.pz})}};

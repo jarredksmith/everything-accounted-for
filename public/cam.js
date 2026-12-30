@@ -38,7 +38,7 @@ function feedState(id,k,watch){const d=S.day,r=rng(k*31+d*977+id.length*13),won=
  if(id==='kitchen'){if(won)return{src:'k4',n:12};if(see==='stranger'||(d>=2&&r()<.16+(d>3?.16:0)))return{src:d>=4||r()<.3?'k2':'k1',m:1};return{src:d===5?'k3':'k0'}}
  if(id==='hall'){if(T0==='hall'||T0==='door'||see==='theo')return{src:'h4',theo:1};if(G==='hall'||see==='grant')return{src:'h5',m:1};if(!won&&(see==='stranger'||(d>=3&&r()<.15)))return{src:'h3',m:1};return{src:!won&&d>=2&&r()<.16?'h1':'h0'}}
  if(id==='stairs'){if(T0==='stairs'||see==='theo')return{src:'s1',theo:1};if(G==='stairs'||see==='grant')return{src:'s2',m:1};return{src:'s0'}}
- if(id==='lobby'){if(S.esc?.opened&&Date.now()-S.esc.opened<9500*(window.FAST||1)+2500)return{clip:'v5',theo:1};if(T0==='lobby'||see==='theo')return{src:'l1',theo:1};if(G==='lobby'||see==='grant')return{src:'l2',m:1};return{src:'l0'}}
+ if(id==='lobby'){if(see==='pizza')return{src:'l4',m:1};if(S.esc?.opened&&Date.now()-S.esc.opened<9500*(window.FAST||1)+2500)return{clip:'v5',theo:1};if(T0==='lobby'||see==='theo')return{src:'l1',theo:1};if(G==='lobby'||see==='grant')return{src:'l2',m:1};return{src:'l0'}}
  if(won)return{src:'b0',n:0};if(d<4)return{dead:d<3?'NO SIGNAL':'THIS LEVEL DOES NOT EXIST'};const n=processed();return watch>1&&n>12?{clip:'v4',n}:{src:n>12?'b2':'b1',n}}
 APPS.cam={name:'Sightline',icon:'cam',w:900,h:650,kw:'cameras cctv security building',cond:()=>S&&(has('cams')||S.day>2),open(w,a){
  w.id0=a.id||'floor';w.watch=0;w.body.innerHTML='<div class="cv"><nav></nav><div class="cvw"><canvas width="1280" height="720" aria-label="Camera feed"></canvas></div><div class="stat"></div></div>';const cx=$('canvas',w.body).getContext('2d'),vids={};

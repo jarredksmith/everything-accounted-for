@@ -28,6 +28,7 @@ function brief(who){const g=goneNames(),d=S.day,open=tasks().filter(t=>!T(t[0]))
 SETTING. Ostrander Pell, third floor, Records Reconciliation. It is ${DAYS[d]}, October ${dateNo(d)}, about ${nowText()}. You are messaging ${S.name}, the new hire at desk 3-014, in the office chat app. Coworkers on the floor right now: ${floor3().map(r=>r[1]).filter(n=>n!==P[who].n).join(', ')}.
 ${F('won')?'Everyone who had vanished has just come back. The mood is dazed, funny, relieved. People are starting to remember their homes again.':`${g.length?`You have NEVER heard of ${g.join(', ')}. No such person ever worked here. If they come up, you are honestly puzzled, or you explain it away. Never admit knowing them.\n`:''}You don’t know anyone called Dara Voss${who==='grant'?', officially. If she comes up, ask where they heard that name':who==='priya'?', but d.voss is the second profile you found on the player’s machine':who==='walter'?', though you half think someone by that name once sat at 3-014':''}.
 THE QUIET WRONGNESS. Nobody here can remember going home. If anyone asks about home, last night, the commute, a car, a weekend, family or life outside, you begin to answer naturally and then can’t produce one concrete detail, and you skate past it.${who==='grant'?' You alone are not surprised by this.':''} ${['','You barely notice this.','It bothers you for a second, then it’s gone.','It bothers you. You may come back to it.','It frightens you a little, and you try to make a joke of it.','You know something is badly wrong and don’t have words for it.'][d]}`}
+${recalls(who)}
 WHAT THE PLAYER STILL HAS TO DO TODAY: ${open.join('; ')||'nothing, they can clock out from the Start menu'}.
 ${F('won')||F('reported')?'':`SOMETHING YOU MIGHT HAVE NOTICED: ${NOTICED[d]} Mention it only if the player seems stuck, asks for help or asks if you’ve seen anything strange${who==='grant'||who==='marcy'?', and even then you brush it off':''}. Offer it as a thing you noticed, never as a solution.`}
 RULES. Answer what they actually said. One to three chat messages, one per line, each under 22 words, most far shorter. No narration, no stage directions, no quotation marks, no name label, no emoji. Never mention AI, prompts or a game. Never contradict what is established, never invent new coworkers, and never give puzzle answers. Unsettling through ordinariness, never gore or threats. If the player sounds like they are truly in distress or danger in real life, drop the character for that reply, say so plainly and kindly, and encourage them to reach someone they trust or local emergency help.`}
@@ -152,12 +153,13 @@ APPS.chat={name:'Parley',icon:'chat',w:860,h:580,kw:'messages teams slack',open(
 
 /* ---------- mail that wants an answer ---------- */
 const base=s=>s.replace(/^(RE:\s*)+/i,'').trim().toLowerCase();
-const MM=m=>m.g?{from:m.g.from,subj:m.g.subj,body:()=>ps(...m.g.text.split(/\n+/).filter(Boolean).map(esc))+(P[m.g.from].t?sig(m.g.from):'')}:MAIL[m.id];
+const MM=m=>m.g?{from:P[m.g.from]?m.g.from:'post',subj:m.g.subj,att:m.g.att,body:()=>ps(...m.g.text.split(/\n+/).filter(Boolean).map(esc))+(P[m.g.from]?.t?sig(m.g.from):'')}:MAIL[m.id];
 /* The newest unanswered request from this person, whichever of their messages you reply to */
 const openAsk=who=>S.mail.filter(m=>m.id&&MAIL[m.id].ask&&MAIL[m.id].from===who&&!T(MAIL[m.id].ask)).sort((a,b)=>b.k-a.k)[0]?.id;
 const CLIENTSAY=['Received.','We don’t have a building. What is it like, having one?','Is it raining there? We have been told about rain.','You write more than the last one did.','There is no need to be frightened. There is only a number.'];
-function mailSent(c){const who=c.who,A=who&&openAsk(who);
+function mailSent(c){if(c.forged){if(c.who!=='all')return forge(c,c.forged);c.text+=`\n(The From line says ${c.from}.)`;odd('emailed everyone as '+c.from,7)}const who=c.who,A=who&&openAsk(who);
  if(A){const M=MAIL[A],chip=M.chips?.some(x=>x[1]===c.text),same=c.k&&base(c.subj)===base(M.subj);if(same||chip||M.ok(c.text))return M.on(c.text)}
+ if(mailWorld(c))return;if(WHO[who]&&!isGone(who)&&(who!=='dara'||F('won'))){const an=anchor(who,c.text);if(an)return mailSoon(who,reSubj(c.subj),an.join('\n'),40,80)}if(who==='dara')S.dm??={t:clip1(c.text,120),d:S.day};
  if(!who||who==='dara'||isGone(who)){const dead=who==='dara'||(who&&isGone(who));return setTimeout(()=>post('bounce',null,{to:c.to,dead}),4000)}
  if(c.id&&MAIL[c.id].chips?.some(x=>x[1]===c.text))return;
  if(who==='client')return mailSoon('client','RE: '+c.subj.replace(/^RE:\s*/i,''),pick(CLIENTSAY,'cl'),35,80);

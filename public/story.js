@@ -228,6 +228,7 @@ const FILES=()=>[
  {id:'scan',name:'scan_0414.png',dir:'dl',ic:'pic',size:'1.1 MB',pic:1,dv:1,show:()=>has('scan')&&!F('reported')},
  {id:'agenda',name:'Copy of Copy of agenda.txt',dir:'bin',ic:'txt',size:'1 KB',txt:'agenda',show:()=>!F('reported')},
  {id:'read1',name:'readme_desk14.txt',dir:'bin',ic:'txt',size:'1 KB',txt:'read1',dv:1,show:()=>has('kitchen')&&!F('reported')},
+ ...(S.docs||[]).map(d=>({id:d.id,name:d.name,dir:'docs',ic:d.pic?'pic':'txt',size:'2 KB',raw:d.text||'',go:()=>d.pic?openApp('pic',{key:'p:plan',id:'plan',name:d.name}):openApp('note',{key:'f:'+d.id,raw:d.text,name:d.name})})),
  {id:'groc',name:'groceries.txt',dir:'bin',ic:'txt',size:'1 KB',txt:'groc',show:()=>!has('kitchen')}
 ];
 const allFiles=()=>S?FILES().filter(f=>!f.show||f.show()):[];

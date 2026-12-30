@@ -27,7 +27,7 @@ function lastTime(){const l=META.last;if(!l)return'';if(l.end===5)return'last ti
 /* ---------- where people are ---------- */
 const listed=id=>{const n=staffRow(id);return String(cellVal('master','B'+n)).trim()!==''&&String(cellVal('master','D'+n)).trim()!==''};
 const theoAt=()=>!S?'desk':isGone('theo')||['out','free'].includes(S.esc?.st)?'gone':S.esc?.st==='run'?S.esc.at||'desk':'desk';
-function grantAt(){if(!S||F('won'))return'office';const e=S.esc||{};if(e.lured>Date.now())return'desk';if(e.st==='run')return e.guard||'office';if(S.day<2)return'office';if(e.st==='planned'&&e.heard)return'stairs';return['office','hall','office','lobby','stairs'][Math.floor(Date.now()/21000)%5]}
+function grantAt(){if(!S||F('won'))return'office';const e=S.esc||{};if(e.sent>Date.now())return'away';if(e.lured>Date.now())return S.sight?.see==='pizza'&&S.sight.until>Date.now()?'lobby':'desk';if(e.st==='run')return e.guard||'office';if(S.day<2)return'office';if(e.st==='planned'&&e.heard)return'stairs';return['office','hall','office','lobby','stairs'][Math.floor(Date.now()/21000)%5]}
 
 /* ---------- 2. moves ---------- */
 const SECRET=/\b(dara|escape|sneak|recount|passphrase|vanish\w*|disappear\w*|erase\w*|4:?14|get (you|him|us|her|everyone) out|break out|run away|off the list)\b/i;
@@ -53,7 +53,7 @@ function moves(list,who,ch){if(!Array.isArray(list)||!S)return;if(S.mv?.day!==S.
   case'go':if(who==='theo')startRun();break;
   case'lure_grant':if(who==='grant')lure();break}}save()}
 /* Clear intentions work even with live replies turned off */
-function instinct(who,t,ch){const did=[];
+function instinct(who,t,ch){const did=routes(who,t,ch);hearsay(who,t,ch);
  if(who==='theo'&&S.esc.st==='planned'&&GO.test(t)&&!/\b(don.?t|not|wait)\b/i.test(t)){if(startRun())did.push('Theo has just stood up and left his desk because the player said go.')}
  else if(who==='theo'&&['none','caught'].includes(S.esc.st)&&S.day>1&&ESC.test(t)){planEscape(ch);did.push('The player just proposed getting Theo out of the building. He is scared and in. He wants to know when to go, and will move only when the player tells him to go.')}
  else if(who==='theo'&&S.day===1&&S.esc.st==='none'&&ESC.test(t)){logit('on the very first day the player told Theo they should both escape');did.push('The player just suggested escaping. It is only Monday. You laugh it off, but it stays with you. Tell them to ask you again tomorrow.')}
@@ -77,7 +77,7 @@ const MOVEDOC=`Moves you may choose from (use the exact keys):
 {"do":"go"}  only as Theo, when a plan exists and the player just told you to go
 {"do":"lure_grant"}  only as Grant, when the player gives a believable reason for you to come to their desk`;
 const state=()=>`STORY SO FAR\n${(S.log||[]).slice(-16).join('\n')||'Nothing unusual yet.'}\nTHINGS ESTABLISHED IN THIS PLAYTHROUGH (stay consistent with them)\n${(S.facts||[]).slice(-14).map(f=>'- '+f).join('\n')||'- none yet'}\nESCAPE PLAN: ${{none:'none',planned:'Theo has agreed to be snuck out down the stairs. He is waiting for the word.',run:'Theo is on the move right now ('+(S.esc.at||'')+').',out:'Theo walked out of the front door today.',free:'Theo is outside for good.',back:'Theo got out yesterday but woke up at his desk with no memory of it.',caught:'Grant stopped Theo. Theo has forgotten everything about it.'}[S.esc.st]}\nGrant’s suspicion, 0 to 6: ${S.sus||0}`;
-const INST=who=>who==='grant'?['I’ll come to you.']:who==='theo'?(S.esc.st==='run'?['ok','ok going']:S.esc.st==='none'?['ha. it’s monday','ask me again tomorrow']:['wait are you serious','…ok. ok i’m in. you say go and i’ll go','i’ll act like i’m going to the vending machine']):null;
+const INST=who=>who==='grant'?['I’ll come to you.']:who==='theo'?(S.esc.st==='run'?['ok','ok going']:S.esc.st==='none'?['ha. it’s monday','ask me again tomorrow']:['wait are you serious','…ok. ok i’m in. you say go and i’ll go','i’ll act like i’m going to the vending machine']):ROUTESAY[who]||null;
 
 /* ---------- 4. overnight ---------- */
 async function dream(d){if(!live())return;try{const r=await ask.json(`You are the director of a slow-burn office mystery game that plays out on a fake work computer. The player, ${S.name}, is a new hire at Ostrander Pell, where closing a record erases a person overnight and nobody remembers them or remembers going home. It is the night before ${DAYS[d+1]}, day ${d+1} of 5.
