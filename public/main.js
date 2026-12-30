@@ -5,18 +5,19 @@ const has=id=>S.mail.some(m=>m.id===id),R=id=>F('r_'+id);
 function arrive(m,from,subj){S.mail.push(m);save();emit('mail');emit('files');drawBar();drawIcons();snd.mail();if(WM.cur?.app!=='mail'||!playing)toast('mail',isGone(from)?'(no sender)':P[from].n,subj,()=>openApp('mail',{k:m.k}))}
 function post(id,t,p){if(!S)return;const M=MAIL[id];arrive({k:Date.now()+Math.random(),id,f:'inbox',day:S.day,t:t??S.clock,read:0,p},M.from,M.subj)}
 const postGen=(from,subj,text)=>S&&arrive({k:Date.now()+Math.random(),g:{from,subj,text},f:'inbox',day:S.day,t:S.clock,read:0},from,subj);
-const later=(id,sec)=>{(S.later??=[]).push({id,sec});save()};
+/* people take a while to read their mail. machines don't */
+const later=(id,sec)=>{(S.later??=[]).push({id,sec:WHO[MAIL[id]?.from]?sec+22+Math.random()*30:sec});save()};
 function talk(who,...items){items.forEach(x=>S.queue.push(typeof x==='string'?{who,text:x}:{who,...x}));save()}
 function meSay(who,text){(S.chat[who]??=[]).push({me:1,text,day:S.day,t:S.clock});snd.send();save();emit('chat')}
-function choose(who,i,said){const id=S.choice[who];if(!id)return;const c=CH[id],o=c.opts()[i];delete S.choice[who];if(!said)meSay(who,o[1]);talk(who,...o[2]);c.after?.();emit('chat')}
+function choose(who,i,said){const id=S.choice[who];if(!id)return;const c=CH[id],o=c.opts()[i];delete S.choice[who];if(!said)meSay(who,o[1]);bd(who).me=W;talk(who,...o[2]);c.after?.();emit('chat')}
 function pushChat(who,text){(S.chat[who]??=[]).push({text,day:S.day,t:S.clock});const w=WM.list.find(w=>w.app==='chat'),seen=w&&w.who===who&&WM.cur===w;if(!seen){S.unread[who]=(S.unread[who]||0)+1;snd.chat();toast('chat',P[who].n,text,()=>openApp('chat',{who}))}else snd.click();save();emit('chat');drawBar()}
 const TICK=.5;
 function tick(){if(!S||!playing)return;const sp=1/(window.FAST||1);
  for(const[id,day,when,sec,run]of EV){if(day!==S.day||S.fired[id]||F('won'))continue;if(!when())continue;evT[id]=(evT[id]||0)+TICK*sp;if(evT[id]>=sec){S.fired[id]=1;run();save()}}
  if(S.later?.length){S.later.forEach(l=>l.sec-=TICK*sp);const due=S.later.filter(l=>l.sec<=0);S.later=S.later.filter(l=>l.sec>0);due.forEach(l=>post(l.id))}
- escTick(TICK*sp);dawnTick(TICK*sp);pqTick(TICK*(window.FAST?Math.min(sp,6):1));
+ bodyTick(TICK*sp);escTick(TICK*sp);dawnTick(TICK*sp);pqTick(TICK*sp);
  const heads={};S.queue.forEach(q=>heads[q.who]??=q);let ch=false;
- for(const who in heads){const q=heads[who];if(isGone(who)){S.queue=S.queue.filter(x=>x!==q);continue}if(q.offer){S.choice[who]=q.offer;S.queue=S.queue.filter(x=>x!==q);ch=true;continue}q.ms??=1100+q.text.length*32;if(!typing[who]){typing[who]=1;ch=true}q.ms-=TICK*1000*sp;if(q.ms<=0){S.queue=S.queue.filter(x=>x!==q);typing[who]=0;pushChat(who,q.text)}}
+ for(const who in heads){const q=heads[who];if(isGone(who)){S.queue=S.queue.filter(x=>x!==q);continue}if(q.offer){S.choice[who]=q.offer;S.queue=S.queue.filter(x=>x!==q);ch=true;continue}if(typeOut(who,'chat',q,TICK*sp,v=>{v=v?1:0;if(!!typing[who]!==!!v&&!(CV[who+'|chat']?.busy)){typing[who]=v;ch=true}})){S.queue=S.queue.filter(x=>x!==q);pushChat(who,q.text)}}
  if(ch)emit('chat');
  const n=tasks().length,k=tasks().filter(t=>T(t[0])).length,seg=480/n,lo=540+seg*k,cap=Math.min(1019,lo+seg-6);if(S.clock<lo)S.clock=Math.min(lo,S.clock+(lo-S.clock)*.2+1);else if(S.clock<cap)S.clock+=.06;drawClock();
  if(allDone()&&!THREAD[S.day]()){evT.draft=(evT.draft||0)+TICK*sp;if(evT.draft>25)giveDraft()}}
@@ -32,7 +33,7 @@ const cover=$('#cover');
 const show=html=>{cover.hidden=false;cover.innerHTML='';const e=h(html);cover.append(e);return e};
 const spinner='<div class="spin">'+[0,1,2,3,4].map(k=>`<i style="--k:${k}"></i>`).join('')+'</div>';
 const click=(e,f)=>e.addEventListener('click',f,{once:true});
-function enter(){if(!linked0){linked0=true;pcLink()}else phoneSync();cover.hidden=true;cover.innerHTML='';$('#desk').hidden=false;playing=true;evT={};typing={};drawWall();drawEnd();drawBar();applyLook();drawIcons();setVol();setHum();if(S.day===1&&!T('a1'))setTimeout(()=>S.day===1&&!WM.list.length&&openApp('day'),900)}
+function enter(){if(!linked0){linked0=true;pcLink()}else phoneSync();cover.hidden=true;cover.innerHTML='';$('#desk').hidden=false;playing=true;evT={};typing={};bodyReset();drawWall();drawEnd();drawBar();applyLook();drawIcons();setVol();setHum();if(S.day===1&&!T('a1'))setTimeout(()=>S.day===1&&!WM.list.length&&openApp('day'),900)}
 function leave(){playing=false;stopTrack();hiss(false);if(S?.ph?.call)hang();VO.stop();closeFly();[...WM.list].forEach(w=>closeWin(w,true));$('#toasts').innerHTML='';NTF.length=0;$$('.mdl').forEach(m=>m.remove());clockLie=null}
 function lock(over){const e=show(`<div class="lock" role="button" tabindex="0" aria-label="Sign in"><div class="lw">${wallpaper(over?.figs??figures(),F('won'),over?0:level())}</div><div class="lt"><b>${over?.time||fmt(S.clock).replace(/ [AP]M/,'')}</b><span>${over?.date||`${DAYS[S.day]}, October ${dateNo(S.day)}`}</span></div><div class="lu"><span class="av" style="background:#4a6b8a">${esc(ini(S.name))}</span><b>${esc(S.name)}</b><em>Sign in</em>${S.day>1&&!over?'<small>Last sign-in: today, 4:14 AM</small>':''}</div></div>`);e.focus();return new Promise(r=>{e.onclick=()=>{audio();r()};e.onkeydown=x=>{if(x.key==='Enter'||x.key===' '){x.preventDefault();audio();r()}}})}
 async function bootLogo(ms=2400){show(`<div class="boot">${IC.logo}${spinner}</div>`);await wait(ms)}

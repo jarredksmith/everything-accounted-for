@@ -44,9 +44,9 @@ function moves(list,who,ch){if(!Array.isArray(list)||!S)return;if(S.mv?.day!==S.
   case'trust':{const w=who==='dara'?'dara':who;S.trust[w]=clamp((S.trust[w]||0)+(Number(m.n)<0?-1:1),-3,5);break}
   case'suspect':suspect(1);break;
   case'remember':{const t=okText(m.fact,160);if(t){S.facts.push(t);if(S.facts.length>24)S.facts.shift()}break}
-  case'text':{const t=okText(m.text,220);if(t&&S.ph.on&&(f==='dara'?S.fired.dphone:there&&['theo','priya','marcy'].includes(f))&&cap('text'))setTimeout(()=>S&&ptext(f,t),6000*(window.FAST||1));break}
-  case'mail':{const t=okText(m.text,900),s=okText(m.subject,70);if(t&&s&&there&&cap('mail'))setTimeout(()=>playing&&!isGone(f)&&postGen(f,s,t),9000*(window.FAST||1));break}
-  case'voicemail':{const t=okText(m.text,420);if(t&&(there||f==='dara')&&cap('voicemail'))setTimeout(()=>playing&&ringText(f,t),9000*(window.FAST||1));break}
+  case'text':{const t=okText(m.text,220);if(t&&S.ph.on&&(f==='dara'?S.fired.dphone:there&&['theo','priya','marcy'].includes(f))&&cap('text'))setTimeout(()=>S&&playing&&ptext(f,t),rnd(9000,38000)*(window.FAST||1));break}
+  case'mail':{const t=okText(m.text,900),s=okText(m.subject,70);if(t&&s&&there&&cap('mail'))mailSoon(f,s,t);break}
+  case'voicemail':{const t=okText(m.text,420);if(t&&(there||f==='dara')&&cap('voicemail'))setTimeout(()=>playing&&ringText(f,t),rnd(15000,45000)*(window.FAST||1));break}
   case'camera':{const p=PLACE[String(m.place||'').toLowerCase()],s=['stranger','theo','grant','empty'].includes(m.see)?m.see:'stranger';if(p&&S.day>1&&cap('camera')&&!(s==='theo'&&theoAt()!=='desk'))S.sight={place:p,see:s,until:Date.now()+75000};break}
   case'note':{const t=okText(m.text,600);let n=okText(m.title,34).replace(/[^\w .-]/g,'')||'untitled';if(t&&cap('note')){n=n.replace(/\.txt$/i,'')+'.txt';if(S.notes[n]==null){S.notes[n]=t+'\n';emit('files')}}break}
   case'plan_escape':planEscape(ch);break;
@@ -77,24 +77,6 @@ const MOVEDOC=`Moves you may choose from (use the exact keys):
 {"do":"go"}  only as Theo, when a plan exists and the player just told you to go
 {"do":"lure_grant"}  only as Grant, when the player gives a believable reason for you to come to their desk`;
 const state=()=>`STORY SO FAR\n${(S.log||[]).slice(-16).join('\n')||'Nothing unusual yet.'}\nTHINGS ESTABLISHED IN THIS PLAYTHROUGH (stay consistent with them)\n${(S.facts||[]).slice(-14).map(f=>'- '+f).join('\n')||'- none yet'}\nESCAPE PLAN: ${{none:'none',planned:'Theo has agreed to be snuck out down the stairs. He is waiting for the word.',run:'Theo is on the move right now ('+(S.esc.at||'')+').',out:'Theo walked out of the front door today.',free:'Theo is outside for good.',back:'Theo got out yesterday but woke up at his desk with no memory of it.',caught:'Grant stopped Theo. Theo has forgotten everything about it.'}[S.esc.st]}\nGrant’s suspicion, 0 to 6: ${S.sus||0}`;
-async function converse(who,text,ch){const day=S.day,phone=ch==='phone',out=phone?(...a)=>ptext(who,...a):(...a)=>talk(who,...a),did=instinct(who,text,ch),P0=phone?S.ph.th[who]:S.chat[who];
- if(!live())return out(...(did.length&&INST(who)||scripted(who,text)));
- const ty=v=>{if(phone){S.ph.ty=v?who:0;phoneSync()}else{typing[who]=v;emit('chat')}};ty(1);let L=null;
- try{const r=await ask.json(`${brief(who)}
-${phone?'THIS IS THE PLAYER’S PRIVATE CELL PHONE, by text message. Nobody at the company can read it. You can speak more freely than in the office chat.':'THIS IS THE OFFICE CHAT. Grant can read it. Sensible people are careful here'+(S.ph.on?', and may suggest texting instead':'')+'.'}
-${state()}
-${did.length?'JUST NOW: '+did.join(' ')+' Your reply must fit this.':''}
-
-THE CONVERSATION
-${(P0||[]).slice(-14).map(m=>`${m.me?S.name:who==='dara'?'Dara':P[who].n}: ${m.text||'(sent a photo)'}`).join('\n')}
-
-YOU ARE ALSO THE DIRECTOR OF THIS GAME. After writing the lines, decide whether what the player just did should change the story. Most messages change nothing, so usually return no moves. Choose one or two when the player tries something bold, makes or changes a plan, shares a secret, lies, begs, is unusually kind, or asks for something specific to happen. Make it a consequence of THEIR idea, so this playthrough could not have happened to anyone else. Small and eerie beats big and loud.
-${MOVEDOC}
-RULES THE STORY CAN’T BREAK: closing a record erases that person at 4:14 AM. Anyone still listed in the directory is back at their desk by morning, wherever they went. Nobody is ever physically hurt. Never hand over a puzzle’s answer, a password or a record number. Never invent a new way to win. Never write as the player.
-
-Reply with only JSON: {"say":["first message","second message"],"moves":[]}`,{cache:false,effort:'low'});
-  L=(Array.isArray(r?.say)?r.say:[r?.say]).filter(x=>typeof x==='string').flatMap(x=>who==='dara'?[x.trim()]:tidy(x,who)).filter(Boolean).slice(0,3).map(x=>x.slice(0,280));if(S&&S.day===day)moves(r?.moves,who,ch)}catch(e){askFail(e)}
- if(!S||S.day!==day)return;ty(0);if(who!=='dara'&&isGone(who)&&!(who==='theo'&&S.esc.st==='free'&&phone))return;out(...(L?.length?L:did.length&&INST(who)||scripted(who,text)))}
 const INST=who=>who==='grant'?['I’ll come to you.']:who==='theo'?(S.esc.st==='run'?['ok','ok going']:S.esc.st==='none'?['ha. it’s monday','ask me again tomorrow']:['wait are you serious','…ok. ok i’m in. you say go and i’ll go','i’ll act like i’m going to the vending machine']):null;
 
 /* ---------- 4. overnight ---------- */

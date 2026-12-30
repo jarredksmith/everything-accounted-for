@@ -13,19 +13,21 @@ const doorCode=(seed,t)=>{let x=(seed^Math.floor(t/60000)*2654435761)>>>0;x=Math
 /* ---------- the computer's side ---------- */
 const phoneOn=()=>{if(S.ph.on)return;S.ph.on=1;save();emit('phone');drawBar();drawIcons()};
 function ptext(who,...a){let o={};if(a.length&&typeof a[a.length-1]==='object'&&!a[a.length-1].pic)o=a.pop();a.forEach((x,i)=>S.pq.push({who,...(typeof x==='string'?{text:x}:x),...(i===a.length-1&&o.choice?{choice:o.choice}:{})}));if(!S.ph.on)phoneOn();save()}
-function pqTick(dt){const h1={};S.pq.forEach(q=>h1[q.who]??=q);for(const w in h1){const q=h1[w];if(isGone(w)&&!(w==='theo'&&S.esc.st==='free')){S.pq=S.pq.filter(x=>x!==q);continue}q.ms??=q.pic?2600:900+q.text.length*30;q.ms-=dt*1000;if(q.ms>0)continue;S.pq=S.pq.filter(x=>x!==q);(S.ph.th[w]??=[]).push({text:q.text,pic:q.pic,day:S.day,t:S.clock});S.ph.un[w]=(S.ph.un[w]||0)+1;S.ph.last=w;if(q.choice)S.ph.ch[w]=q.choice;save();emit('phone');if(!remote()){snd.chat();if(!phoneOpen(w))toast('phone',PN(w,S.ph),q.pic?'Sent a photo':q.text,()=>openApp('phone',{who:w}))}drawBar()}}
+function pqTick(dt){const h1={};S.pq.forEach(q=>h1[q.who]??=q);for(const w in h1){const q=h1[w];if(isGone(w)&&!(w==='theo'&&S.esc.st==='free')){S.pq=S.pq.filter(x=>x!==q);continue}
+ if(!typeOut(w,'phone',q,dt,v=>{if(!CV[w+'|phone']?.busy)typeSign(w,'phone',v)}))continue;
+ S.pq=S.pq.filter(x=>x!==q);(S.ph.th[w]??=[]).push({text:q.text,pic:q.pic,day:S.day,t:S.clock});S.ph.un[w]=(S.ph.un[w]||0)+1;S.ph.last=w;if(q.choice)S.ph.ch[w]=q.choice;save();emit('phone');if(!remote()){snd.chat();if(!phoneOpen(w))toast('phone',PN(w,S.ph),q.pic?'Sent a photo':q.text,()=>openApp('phone',{who:w}))}drawBar()}}
 const phoneOpen=w=>{const v=WM.list.find(x=>x.app==='phone');return v&&WM.cur===v&&v.ui?.at()==='t:'+w};
 function startCall(k,forNight){if(S.ph.call)return;const C=CALLS[k];if(!C)return;if(!S.ph.on)phoneOn();S.ph.call={k,who:vmGet(C.who)||'client',name:vmGet(C.from),st:'ring',lines:[],n:1,v:1,night:forNight?1:0,id:Date.now()};save();emit('phone');if(!forNight){if(!remote())toast('phone','Incoming call',S.ph.call.name,()=>openApp('phone'),24000);const id=S.ph.call.id;setTimeout(()=>{const c=S?.ph.call;if(c&&c.id===id&&c.st==='ring')hang(true)},26000)}}
 function callSay(c,lines,o={}){c.lines.push(...lines);c.ask=o.ask||'';c.opts=o.opts||null;c.v++;save();emit('phone')}
 function callEnd(c,lines){c.n=99;callSay(c,lines);const id=c.id,ms=3200+lines.join(' ').length*88+lines.length*300;setTimeout(()=>{if(S?.ph.call?.id===id)hang()},ms*Math.max(.12,window.FAST||1))}
-function hang(missed){const c=S?.ph.call;if(!c)return;S.ph.calls.unshift({name:c.name,day:S.day,t:S.clock,miss:missed?1:0,out:c.out?1:0});S.ph.calls.length=Math.min(S.ph.calls.length,14);S.ph.call=null;if(missed)S.ph.missed=(S.ph.missed||0)+1;save();emit('phone');CALLS[c.k]?.end?.(c,missed)}
+function hang(missed){const c=S?.ph.call;if(!c)return;S.ph.calls.unshift({name:c.name,day:S.day,t:S.clock,miss:missed?1:0,out:c.out?1:0});S.ph.calls.length=Math.min(S.ph.calls.length,14);S.ph.call=null;{const w=vmGet(CALLS[c.k]?.who)||c.who;if(WHO[w]&&c.lines.length>1){(S.cl??={})[w]={day:S.day,t:S.clock,lines:c.lines.filter(x=>x!=='Calling…').slice(-10)};took(w,'call')}}if(missed)S.ph.missed=(S.ph.missed||0)+1;save();emit('phone');CALLS[c.k]?.end?.(c,missed)}
 /* everything a tap on the phone can do */
 function phoneEv(e){if(!S||!e)return;const c=S.ph.call;switch(e.a){
- case'text':{const t=String(e.text||'').trim().slice(0,400),w=e.who;if(!t||!PCOL[w])return;(S.ph.th[w]??=[]).push({me:1,text:t,day:S.day,t:S.clock});save();emit('phone');const ch=S.ph.ch[w],i=ch?PCH[ch].opts().findIndex(o=>o[1].toLowerCase()===t.toLowerCase()):-1;if(i>=0){delete S.ph.ch[w];return PCH[ch].on(i)}
+ case'text':{const t=String(e.text||'').trim().slice(0,400),w=e.who;if(!t||!PCOL[w])return;(S.ph.th[w]??=[]).push({me:1,text:t,day:S.day,t:S.clock});save();emit('phone');const ch=S.ph.ch[w],i=ch?PCH[ch].opts().findIndex(o=>o[1].toLowerCase()===t.toLowerCase()):-1;if(i>=0){delete S.ph.ch[w];bd(w).me=W;return PCH[ch].on(i)}
   if(['theo','priya','marcy','dara'].includes(w)&&(!isGone(w)||w==='theo'&&S.esc.st==='free')&&playing)converse(w,t,'phone');else setTimeout(()=>{if(S){(S.ph.th[w]??=[]).push({sys:1,text:w==='lib'?'This number does not accept replies.':'Not delivered',day:S.day,t:S.clock});emit('phone')}},1800);break}
- case'pick':{const ch=S.ph.ch[e.who];if(!ch)return;const o=PCH[ch].opts()[e.i];if(!o)return;delete S.ph.ch[e.who];(S.ph.th[e.who]??=[]).push({me:1,text:o[1],day:S.day,t:S.clock});save();emit('phone');PCH[ch].on(e.i);break}
+ case'pick':{const ch=S.ph.ch[e.who];if(!ch)return;const o=PCH[ch].opts()[e.i];if(!o)return;delete S.ph.ch[e.who];bd(e.who).me=W;(S.ph.th[e.who]??=[]).push({me:1,text:o[1],day:S.day,t:S.clock});save();emit('phone');PCH[ch].on(e.i);break}
  case'read':if(S.ph.un[e.who]){S.ph.un[e.who]=0;save();emit('phone');drawBar()}break;
- case'answer':if(c?.st==='ring'){c.st='on';c.up=1;c.v++;save();emit('phone');CALLS[c.k].start(c)}break;
+ case'answer':if(c?.st==='ring'){c.st='on';c.up=1;handsOff();c.v++;save();emit('phone');CALLS[c.k].start(c)}break;
  case'decline':if(c)hang(c.st==='ring'&&!c.out);break;
  case'say':if(c?.st==='on'&&(c.ask||c.opts)){const t=String(e.text||'').trim().slice(0,120);if(!t)return;c.lines.push('> '+t);c.ask='';c.opts=null;c.v++;emit('phone');CALLS[c.k].on?.(c,t)}break;
  case'calls':if(S.ph.missed){S.ph.missed=0;save();emit('phone')}break;
@@ -45,6 +47,8 @@ async function talkBack(c,t){const who=c.who,id=c.id,ok=()=>S?.ph.call?.id===id&
 THIS IS A PHONE CALL. You are speaking out loud on the player’s private cell phone, and your words will be read by a voice actor. Ignore every rule above about chat messages, typing style and lowercase. Write natural spoken sentences with normal capitals and punctuation: one to three short sentences, under 45 words, the way a person really talks on the phone. React to what they just said. Ask something back now and then. No stage directions, no symbols, no abbreviations, spell out numbers.
 ${c.lost?'YOU VANISHED LAST NIGHT. You no longer remember your own name and never manage to say it. You took the elevator to go home and it went past the lobby. You are in a parking garage with no cars and a great many quiet people who all face the elevator. You are calm, a little embarrassed, and glad of the company. You cannot be rescued by phone.':who==='dara'?'Holding a voice together is hard for you, so you are quiet, dry and unhurried.':''}
 ${state()}
+${c.lost?'':elsewhere(who,'call')}
+${c.lost?'':noticed(who)}
 ${did.length?'JUST NOW: '+did.join(' ')+' What you say must fit this.':''}
 
 THE CALL SO FAR
@@ -59,12 +63,14 @@ Reply with only JSON: {"say":"what you say out loud","moves":[],"hangup":false}`
 const dial=w0=>{if(S.ph.call||!playing)return;const num=w0.startsWith('n:')?w0.slice(2):'',w=EXTN[num]||w0,who=HELLO[w]?w:'client',late=w==='dara'&&!S.fired.p_dcall&&!F('won'),away=who!=='client'&&(isGone(w)&&!(w==='theo'&&S.esc.st==='free')||late);
  S.ph.call={k:'talk',who:away?'client':who,name:num&&EXTN[num]&&P[w]?P[w].n:PN(w,S.ph),st:'on',out:1,lines:['Calling…'],turns:0,n:1,v:1,id:Date.now()};save();emit('phone');const id=S.ph.call.id,ok=()=>S?.ph.call?.id===id&&S.ph.call,after=(ms,f)=>setTimeout(()=>{const c=ok();if(c)f(c)},ms*(window.FAST||1)),say=(...l)=>after(3600,c=>{c.up=1;callEnd(c,l)});
  if(w==='home')return after(3000,async()=>{logit('the player called Home from the cell phone, and their own desk phone rang');[0,.7,2,2.7].forEach(t=>{tone(440,t,.5,.3);tone(480,t,.5,.3)});const r=await dlg('Switchboard: incoming call','From: Home\nTo: extension 314, '+S.name,['Answer','Ignore']);const c=ok();if(!c)return;c.up=1;if(r===0){flag('home');callEnd(c,['Hello?','Hello? Who is this?','I can hear somebody typing.'])}else callEnd(c,['You have reached desk 3-014.','They can’t come to the phone. They are at work.'])});
+ /* they aren't at their desk: it rings, and nobody picks up */
+ if(who!=='client'&&!away){const run=who==='theo'&&S.esc.st==='run',gone1=AW[w]&&AW[w].until>W||run||who==='theo'&&S.esc.st==='out';if(gone1){if(w==='theo')wallRing();return after(11000,()=>{hang();if(run){if(!S.esc.rang){S.esc.rang=1;ptext('theo','DON’T call me','i’m in a stairwell. it echoes')}}else if(AW[w])AW[w].rang=1})}if(w==='theo')wallRing()}
  if(late)return say('The number you have dialed has not been assigned.','The number you have dialed.','You have dialed.','You have.');
  if(away)return say('The number you have dialed is not a person.');
  if(num==='414')return say('Dunleavy, Marcy. Hahn, Beatrix. Oduya, Janelle. Pike, Stuart.','And you.','Everything accounted for.');
  if(num==='314')return say('The extension you have dialed is dialing you.');
  if(who==='client')return say('The number you have dialed is not in service.');
- after(who==='grant'?1500:3400,c=>{c.up=1;const h=vmGet(HELLO[who]);(S.calls??={})[who]=(S.calls?.[who]||0)+1;logit(`the player phoned ${who==='dara'?'Dara':P[who].n}`);if(who==='grant')suspect(1,'they called him');callSay(c,[h],FREE)})};
+ after(who==='grant'?1500:3400,c=>{c.up=1;delete AW[who];handsOff();const h=vmGet(HELLO[who]);(S.calls??={})[who]=(S.calls?.[who]||0)+1;logit(`the player phoned ${who==='dara'?'Dara':P[who].n}`);if(who==='grant')suspect(1,'they called him');callSay(c,[h],FREE)})};
 CALLS.talk={on:talkBack};
 
 /* ---------- link between the two devices ---------- */
