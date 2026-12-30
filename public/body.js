@@ -56,7 +56,7 @@ const REACT={up:'👍',heart:'❤️',ha:'😂',eyes:'👀'};
 async function reply1(c,key){const{who,ch}=c,b=bd(who);markRead(who,ch);const wasAway=b.back&&W-b.back.at<90?b.back:null;b.back=null;
  if(!live()){delete CV[key];return put1(who,ch,[...(wasAway&&BACK[who]&&Math.random()<.7?[pick(BACK[who],'bk'+who)]:[]),...(c.did.length&&INST(who)||scripted(who,c.text))].flat())}
  b.hold=ch;const t0=W,n0=c.n;setTimeout(()=>{if(CV[key]===c&&c.busy&&!onCall(who))typeSign(who,ch,1)},rnd(500,1500)*(window.FAST||1));let r=null,bad=false;
- try{r=await slow(ask.json(talkPrompt(who,ch,c.did,wasAway),{cache:false,effort:'low'}))}catch(e){bad=true;askFail(e)}
+ try{const pr=talkPrompt(who,ch,c.did,wasAway);r=await slow(ask.json(pr,TALK()));const L0=(Array.isArray(r?.say)?r.say:[r?.say]).filter(x=>typeof x==='string'),keep=L0.filter(x=>!saidIt(who,ch,x));if(L0.length&&!keep.length)r=await slow(ask.json(pr+'\nYou were about to repeat something you already said: “'+L0[0].slice(0,160)+'”. Say something new that moves the conversation on.',TALK()));else if(r&&keep.length<L0.length)r.say=keep}catch(e){bad=true;askFail(e)}
  b.hold='';if(!S)return;const off=()=>typeSign(who,ch,0);if(handsFull(who,ch))off();if(S.day!==c.day||!playing){delete CV[key];return off()}
  if(c.n!==n0&&c.re<2){off();c.re++;c.busy=false;c.at=W+rnd(.7,1.9);b.ch=ch;return}          /* you added something: they delete it and start over */
  delete CV[key];if(who!=='dara'&&isGone(who)&&!(who==='theo'&&S.esc.st==='free'&&ch==='phone'))return off();
@@ -85,7 +85,12 @@ function noticed(who){if(!S)return'';const u=S.use?.d===S.day?S.use:{},o=[],n=AP
  if((who==='priya'||who==='grant'||who==='dara')&&S.srch?.length)o.push('They have searched the web for: '+S.srch.slice(-4).join('; ')+'.');
  const b=bd(who);if(b.me>0&&W-b.me>240)o.push(`It has been ${mins(W-b.me)} since they last wrote to you.`);
  return o.length?`WHAT YOU COULD HAVE NOTICED (use at most one, and only if it comes up naturally${far?'':'; do not list these'}):\n- ${o.join('\n- ')}`:''}
-const HUMAN=`SOUND LIKE A PERSON WITH A JOB. You are in the middle of your own workday, not waiting for this message. Vary the shape: sometimes one word, sometimes a thought split across two messages, sometimes you answer only the part you care about. Don’t end every reply with a question. Don’t repeat their words back. Don’t restate things you already said. Mention small concrete things around you (a stapler, a draft from the vent, somebody’s microwave) now and then, not every time.`;
+const HUMAN=`SOUND LIKE A PERSON WITH A JOB, typing between other things. Vary the shape: one line, or a thought split across two messages. Don’t end every reply with a question. Don’t repeat their words back.`;
+/* On the hosted site this asks for the careful setting. In Claude it is the ordinary one. */
+const TALK=()=>window.HOST?{talk:1}:{cache:false};
+/* nobody says the same thing twice */
+const flat=t=>String(t).toLowerCase().replace(/[^a-z0-9 ]/g,'').split(/\s+/).filter(x=>x.length>2);
+const saidIt=(who,ch,t)=>{const a=new Set(flat(t));if(a.size<4)return false;return[...(S.chat[who]||[]),...(S.ph.th[who]||[])].filter(m=>!m.me&&m.text).slice(-40).some(m=>{const b=new Set(flat(m.text));let n=0;a.forEach(x=>b.has(x)&&n++);return n/Math.max(a.size,b.size)>.62})};
 const talkPrompt=(who,ch,did,back)=>`${brief(who)}
 ${ch==='phone'?'THIS IS THE PLAYER’S PRIVATE CELL PHONE, by text message. Nobody at the company can read it. You can speak more freely than in the office chat.':'THIS IS THE OFFICE CHAT. Grant can read it. Sensible people are careful here'+(S.ph.on?', and may suggest texting instead':'')+'.'}
 ${HUMAN}
@@ -104,7 +109,7 @@ YOU ARE ALSO THE DIRECTOR OF THIS GAME. After writing the lines, decide whether 
 ${MOVEDOC}
 RULES THE STORY CAN’T BREAK: closing a record erases that person at 4:14 AM. Anyone still listed in the directory is back at their desk by morning, wherever they went. Nobody is ever physically hurt. Never hand over a puzzle’s answer, a password or a record number. Never invent a new way to win. Never write as the player.
 
-Reply with only JSON: {"say":["first message","second message"],"react":"","moves":[]}
+Reply with only JSON: {"think":"private, two short sentences: what they are really getting at, and the most interesting thing you, with your own opinions, would say back","say":["first message","second message"],"react":"","moves":[]}
 "react" is a quick reaction to their last message: "up", "heart", "ha" or "eyes". Usually leave it empty. When a reaction alone is what a person would do (they said thanks, ok, or made a small joke), set it and leave "say" empty.`;
 
 /* ---------- email takes as long as email takes ---------- */

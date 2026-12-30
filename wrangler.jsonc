@@ -8,5 +8,5 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Meter"] }],
   "observability": { "enabled": true },
   // Daily limits, so a busy day can't run up a bill
-  "vars": { "MODEL": "claude-haiku-5-5", "ASKS_PER_PERSON": "300", "ASKS_PER_DAY": "3000", "VOICES_PER_PERSON": "150", "VOICES_PER_DAY": "1200" }
+  "vars": { "MODEL": "claude-haiku-5-5", "TALK_MODEL": "claude-haiku-5-5", "ASKS_PER_PERSON": "300", "ASKS_PER_DAY": "3000", "VOICES_PER_PERSON": "150", "VOICES_PER_DAY": "1200" }
 }

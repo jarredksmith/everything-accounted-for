@@ -47,7 +47,7 @@ const sameSite = (req, u) => { const o = req.headers.get('origin'); return !!o &
 
 async function ask(req, env) {
   if (!env.ANTHROPIC_API_KEY) return no(503, 'replies are off');
-  const { prompt, image } = await req.json();
+  const { prompt, image, talk } = await req.json();
   if (typeof prompt !== 'string' || prompt.length > 16000 || !OPENERS.some((o) => prompt.startsWith(o))) return no(400, 'not a game request');
   // A photo the player chose to show a character, already shrunk by the page. It is passed on once and never stored.
   if (image != null && (typeof image !== 'string' || image.length > 400000 || !/^\/9j\/[A-Za-z0-9+/=]+$/.test(image))) return no(400, 'bad picture');
@@ -56,7 +56,7 @@ async function ask(req, env) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: env.MODEL, max_tokens: 1200, thinking: { type: 'disabled' }, output_config: { effort: 'low' }, system: SYSTEM, messages: [{ role: 'user', content }] }),
+    body: JSON.stringify({ ...(talk === 1 ? { model: env.TALK_MODEL || env.MODEL, max_tokens: 3000, thinking: { type: 'adaptive' }, output_config: { effort: 'medium' } } : { model: env.MODEL, max_tokens: 1200, thinking: { type: 'disabled' }, output_config: { effort: 'low' } }), system: SYSTEM, messages: [{ role: 'user', content }] }),
   });
   if (!r.ok) { console.error('claude', r.status, (await r.text()).slice(0, 300)); return no(r.status === 401 || r.status === 403 ? 503 : 502, 'upstream'); }
   const m = await r.json();

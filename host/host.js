@@ -27,8 +27,8 @@
  const post=async(u,b,h={})=>{const r=await fetch(u,{method:'POST',headers:b instanceof Blob?{'content-type':b.type||'application/octet-stream',...h}:{'content-type':'application/json',...h},body:b instanceof Blob?b:JSON.stringify(b)});if(!r.ok){const e=new Error('HTTP '+r.status);e.code=r.status===429?'rate_limited':r.status===503?'capability_disabled':'upstream_error';throw e}return r};
  window.HOST={};const can=fetch('/api/hello').then(r=>r.ok?r.json():{}).catch(()=>({}));
  can.then(c=>{if(c.voice)HOST.voice=async(who,text)=>{const r=await post('/api/say',{who,text}),b=await r.blob(),u=URL.createObjectURL(b);setTimeout(()=>URL.revokeObjectURL(u),90000);return u};if(c.hear)HOST.hear=async b=>(await(await post('/api/hear',b)).json()).text||''});
- const ask=async p=>({text:(await(await post('/api/ask',{prompt:p})).json()).text});
- ask.json=async p=>{const t=(await ask(p)).text,i=t.search(/[\[{]/),j=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));return JSON.parse(t.slice(i,j+1))};
+ const ask=async(p,o)=>({text:(await(await post('/api/ask',{prompt:p,...(o?.talk?{talk:1}:{})})).json()).text});
+ ask.json=async(p,o)=>{const t=(await ask(p,o)).text,i=t.search(/[\[{]/),j=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));return JSON.parse(t.slice(i,j+1))};
  const b64=b=>new Promise((r,x)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.onerror=x;f.readAsDataURL(b)});
  HOST.see=async(p,b)=>{const t=(await(await post('/api/ask',{prompt:p,image:await b64(b)})).json()).text,i=t.search(/[\[{]/),j=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));return JSON.parse(t.slice(i,j+1))};
  window.claude={use:async n=>n==='sample'?((await can).ai?ask:null):n==='user'?{id:async()=>'me'}:n==='db'?room():null};
