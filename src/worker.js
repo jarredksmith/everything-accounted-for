@@ -48,7 +48,7 @@ const sameSite = (req, u) => { const o = req.headers.get('origin'); return !!o &
 async function ask(req, env) {
   if (!env.ANTHROPIC_API_KEY) return no(503, 'replies are off');
   const { prompt, image, talk } = await req.json();
-  if (typeof prompt !== 'string' || prompt.length > 16000 || !OPENERS.some((o) => prompt.startsWith(o))) return no(400, 'not a game request');
+  if (typeof prompt !== 'string' || prompt.length > 24000 || !OPENERS.some((o) => prompt.startsWith(o))) return no(400, 'not a game request');
   // A photo the player chose to show a character, already shrunk by the page. It is passed on once and never stored.
   if (image != null && (typeof image !== 'string' || image.length > 400000 || !/^\/9j\/[A-Za-z0-9+/=]+$/.test(image))) return no(400, 'bad picture');
   const content = image ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } }, { type: 'text', text: prompt }] : prompt;
