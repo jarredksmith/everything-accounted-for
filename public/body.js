@@ -57,7 +57,7 @@ async function reply1(c,key){const{who,ch}=c,b=bd(who);markRead(who,ch);const wa
  if(!live()){delete CV[key];return put1(who,ch,[...(wasAway&&BACK[who]&&Math.random()<.7?[pick(BACK[who],'bk'+who)]:[]),...(c.did.length&&INST(who)||scripted(who,c.text))].flat())}
  b.hold=ch;const t0=W,n0=c.n;setTimeout(()=>{if(CV[key]===c&&c.busy&&!onCall(who))typeSign(who,ch,1)},rnd(500,1500)*(window.FAST||1));let r=null,bad=false;
  try{r=await slow(ask.json(talkPrompt(who,ch,c.did,wasAway),{cache:false,effort:'low'}))}catch(e){bad=true;askFail(e)}
- b.hold='';if(!S)return;const off=()=>typeSign(who,ch,0);if(S.day!==c.day||!playing){delete CV[key];return off()}
+ b.hold='';if(!S)return;const off=()=>typeSign(who,ch,0);if(handsFull(who,ch))off();if(S.day!==c.day||!playing){delete CV[key];return off()}
  if(c.n!==n0&&c.re<2){off();c.re++;c.busy=false;c.at=W+rnd(.7,1.9);b.ch=ch;return}          /* you added something: they delete it and start over */
  delete CV[key];if(who!=='dara'&&isGone(who)&&!(who==='theo'&&S.esc.st==='free'&&ch==='phone'))return off();
  const L=(Array.isArray(r?.say)?r.say:[r?.say]).filter(x=>typeof x==='string').flatMap(x=>who==='dara'?[x.trim()]:tidy(x,who)).filter(Boolean).slice(0,4).map(x=>x.slice(0,280));if(r)moves(r.moves,who,ch);
