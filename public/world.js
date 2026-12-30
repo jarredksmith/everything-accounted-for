@@ -227,7 +227,7 @@ async function xcmd(k,arg,p,slow1,w){const a=arg.toLowerCase();switch(k){
  case'sudo':case'su':case'runas':p(`${last().toLowerCase()} is not allowed to do that. This incident will be reported to g.sewell.`,'e');if(!S.fired.sudo){S.fired.sudo=1;soon(20000,()=>talk('grant','It was reported.'))}return 1;
  case'hello':case'hi':case'hey':case'dara':case'help_me':await wait(1400);p(F('reported')?'':S.anch?.dara?'hi. the door’s still red':'hello','g');return 1;
  case'exit?':case'door':case'open':if(/door/.test(k+a)){p('Which side of it are you on?','g');return 1}return 0;
- case'color':document.documentElement.style.setProperty('--tmc',/a|green/.test(a)?'#7ef0a0':/e|yellow/.test(a)?'#ffe08a':/c|red/.test(a)?'#ff9b8a':'');p('Done.');return 1;
+ case'color':{const C={green:'#7ef0a0',yellow:'#ffe08a',red:'#ff9b8a',blue:'#9cc8ff',pink:'#ffb3d9',white:'#ffffff',a:'#7ef0a0',e:'#ffe08a',c:'#ff9b8a',b:'#9cc8ff',d:'#ffb3d9',f:'#ffffff'}[a.replace(/^0(?=[a-f]$)/,'')];document.documentElement.style[C?'setProperty':'removeProperty']('--tmc',C);p(C||!a?'Done.':'Try green, yellow, red, blue, pink or white. COLOR by itself puts it back.');return 1}
  case'cd':p(/\.\./.test(a)?'You are already at the top. There is only down.':a?'The system cannot find the path specified.':'C:\\Users\\'+last().toLowerCase());return 1;
  case'whoami':if(S.day>=4){await xwho(p);return 1}return 0;case'tree':p('C:.\n├── Desktop\n├── Documents\n├── Downloads\n└── B2');return 1;case'net':case'netstat':p('Connected to: 10.0.0.1 (B2)   since 09/01/1998 04:14:00');return 1}
  /* a whole sentence, typed at a machine */
