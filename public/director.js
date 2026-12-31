@@ -36,7 +36,7 @@ const GO=/\b(go now|go|now|run|leave now|it.?s time|move it|clear)\b/i;
 const LURE=/\b(come|desk|problem|help|issue|error|wrong|question|need you|variance|see me|see this|look at|broken|stuck|confess|tell you something)\b/i;
 function suspect(n,why){const a=S.sus||0;S.sus=Math.min(6,a+n);logit('Grant grew more suspicious'+(why?' ('+why+')':''));if(a<2&&S.sus>=2)talk('grant','You’ve been talkative today.');if(a<4&&S.sus>=4){talk('grant','I read everything written in this building. I always have.');if(S.ph.on)ptext('dara','he’s watching you now. be boring for an hour')}}
 const MAXM={mail:3,text:7,voicemail:2,note:2,camera:9};
-const okText=(t,n)=>{t=String(t||'').replace(/[<>]/g,'').trim().slice(0,n);if(!t||new RegExp(RUN().pass.replace(/ /g,'\\W+'),'i').test(t)||t.includes(REC()))return'';return t};
+const okText=(t,n)=>{t=String(t||'').replace(/[<>]/g,'').trim();if(t.length>n){const c=t.slice(0,n),k=Math.max(c.lastIndexOf('. '),c.lastIndexOf('.”'),c.lastIndexOf('! '),c.lastIndexOf('? '));t=k>n*.4?c.slice(0,k+1)+(c[k+1]==='”'?'”':''):c}if(!t||new RegExp(RUN().pass.replace(/ /g,'\\W+'),'i').test(t)||t.includes(REC()))return'';return t};
 const PERSON=s=>{s=String(s||'').toLowerCase();return['theo','marcy','grant','priya','lorna','walter','dara'].find(k=>s.includes(k))};
 const PLACE={desk:'desk',floor:'floor',kitchen:'kitchen',elevator:'hall',hall:'hall',hallway:'hall',stairs:'stairs',stairwell:'stairs',lobby:'lobby'};
 function moves(list,who,ch){if(!Array.isArray(list)||!S)return;if(S.mv?.day!==S.day)S.mv={day:S.day};const cap=k=>(S.mv[k]=(S.mv[k]||0)+1)<=MAXM[k];

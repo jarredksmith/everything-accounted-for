@@ -60,7 +60,7 @@ async function reply1(c,key){const{who,ch}=c,b=bd(who);markRead(who,ch);const wa
  b.hold='';if(!S)return;const off=()=>typeSign(who,ch,0);if(handsFull(who,ch))off();if(S.day!==c.day||!playing){delete CV[key];return off()}
  if(c.n!==n0&&c.re<2){off();c.re++;c.busy=false;c.at=W+rnd(.7,1.9);b.ch=ch;return}          /* you added something: they delete it and start over */
  delete CV[key];if(who!=='dara'&&isGone(who)&&!(who==='theo'&&S.esc.st==='free'&&ch==='phone'))return off();
- const L=(Array.isArray(r?.say)?r.say:[r?.say]).filter(x=>typeof x==='string').flatMap(x=>who==='dara'?[x.trim()]:tidy(x,who)).filter(Boolean).slice(0,4).map(x=>x.slice(0,280));if(r)moves(r.moves,who,ch);
+ const L=(Array.isArray(r?.say)?r.say:[r?.say]).filter(x=>typeof x==='string').flatMap(x=>who==='dara'?[x.trim()]:tidy(x,who)).filter(Boolean).slice(0,4).map(x=>x.slice(0,280));if(r){if(who==='grant')landed(r.landed);moves(r.moves,who,ch)}
  const rx=REACT[r?.react];if(rx&&!(who==='dara'&&!F('won'))){const T1=ch==='phone'?S.ph.th[who]:S.chat[who],m=T1?.findLast(x=>x.me);if(m){m.rx=rx;b.last=W;save();emit(ch==='phone'?'phone':'chat')}}
  if(!L.length&&(rx||(!bad&&who==='grant'))){off();return took(who,ch)}
  const out=L.length?L:c.did.length&&INST(who)||scripted(who,c.text);put1(who,ch,out);const q=(ch==='phone'?S.pq:S.queue).find(x=>x.who===who&&x.gen&&x.ms==null);if(q){q.all=compose1(who,q.text);q.ms=Math.max(.5,q.all-(W-t0));q.pz=0}}
@@ -109,7 +109,7 @@ YOU ARE ALSO THE DIRECTOR OF THIS GAME. After writing the lines, decide whether 
 ${MOVEDOC}
 RULES THE STORY CAN’T BREAK: closing a record erases that person at 4:14 AM. Anyone still listed in the directory is back at their desk by morning, wherever they went. Nobody is ever physically hurt. Never hand over a puzzle’s answer, a password or a record number. Never invent a new way to win. Never write as the player.
 
-Reply with only JSON: {"think":"private, two short sentences: what they are really getting at, and the most interesting thing you, with your own opinions, would say back","say":["first message","second message"],"react":"","moves":[]}
+Reply with only JSON: {"think":"private, two short sentences: what they are really getting at, and the most interesting thing you, with your own opinions, would say back","say":["first message","second message"],"react":"",${who==='grant'?LANDQ:''}"moves":[]}
 "react" is a quick reaction to their last message: "up", "heart", "ha" or "eyes". Usually leave it empty. When a reaction alone is what a person would do (they said thanks, ok, or made a small joke), set it and leave "say" empty.`;
 
 /* ---------- email takes as long as email takes ---------- */
