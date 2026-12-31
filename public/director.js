@@ -22,7 +22,7 @@ const WD=i=>RUN().pass.split(' ')[i],REC=()=>RUN().rec;
 const keyFor=d=>d<4?RUN().order[d-1]:d===4?'theo':'you';
 const logit=t=>{(S.log??=[]).push(`${DAYS[S.day].slice(0,3)}: ${t}`);if(S.log.length>40)S.log.shift();save()};
 /* what Dara remembers about last time */
-function lastTime(){const l=META.last;if(!l)return'';if(l.end===5)return'last time you and theo made it out the front door. i watched you go. i was happy for you. mostly';if(l.end===4)return'last time you got everybody home. then somebody pressed start again';if(l.own)return`last time you closed your own name. you looked at it for ${l.own} seconds`;if(l.end===2)return'last time you closed me properly. i’m not angry. i’d like you to know that i know';if(l.end===3)return'last time you ended up in here with me. you moved a letter in marcy’s email. it was a good one';return'we’ve done this before'}
+function lastTime(){const l=META.last;if(!l)return'';if(l.end>5){const x={6:'last time you counted him. i didn’t think he could be counted. then somebody pressed start again',7:'last time you sent grant to look for somebody who isn’t real. he found a door that opened. i think about that',8:'last time you gave grant a day off. he had a sunburn',9:'last time it was your voice in the elevator. i’m not angry. you did the long names nicely',10:'last time he closed you himself. he kept your card in his pocket',11:'last time you sent them a correction. they said sorry. THEY said SORRY',12:'last time there were people at the door. renata had my cat',13:'last time you all stayed up. i was there too. i was in the circle, on the left',14:'last time you quit. you’ve still got two weeks to go',15:'last time you took grant off the list. don’t do that. somebody has to read it',16:'last time you closed all of them. you were very fast',17:'last time you did something i’d never seen anybody do'}[l.end];if(x)return x}if(l.end===5)return'last time you and theo made it out the front door. i watched you go. i was happy for you. mostly';if(l.end===4)return'last time you got everybody home. then somebody pressed start again';if(l.own)return`last time you closed your own name. you looked at it for ${l.own} seconds`;if(l.end===2)return'last time you closed me properly. i’m not angry. i’d like you to know that i know';if(l.end===3)return'last time you ended up in here with me. you moved a letter in marcy’s email. it was a good one';return'we’ve done this before'}
 
 /* ---------- where people are ---------- */
 const listed=id=>{const n=staffRow(id);return String(cellVal('master','B'+n)).trim()!==''&&String(cellVal('master','D'+n)).trim()!==''};
@@ -43,6 +43,8 @@ function moves(list,who,ch){if(!Array.isArray(list)||!S)return;if(S.mv?.day!==S.
  for(const m of list.slice(0,3)){if(!m||typeof m!=='object')continue;const f=PERSON(m.from),there=f&&f!=='dara'&&!isGone(f);switch(m.do){
   case'trust':{const w=who==='dara'?'dara':who;S.trust[w]=clamp((S.trust[w]||0)+(Number(m.n)<0?-1:1),-3,5);break}
   case'suspect':suspect(1);break;
+  case'reach':if(who==='grant')landed(m.how);break;
+  case'spare':if(who==='grant')spare([]);break;
   case'remember':{const t=okText(m.fact,160);if(t){S.facts.push(t);if(S.facts.length>24)S.facts.shift()}break}
   case'text':{const t=okText(m.text,220);if(t&&S.ph.on&&(f==='dara'?S.fired.dphone:there&&['theo','priya','marcy'].includes(f))&&cap('text'))setTimeout(()=>S&&playing&&ptext(f,t),rnd(9000,38000)*(window.FAST||1));break}
   case'mail':{const t=okText(m.text,900),s=okText(m.subject,70);if(t&&s&&there&&cap('mail'))mailSoon(f,s,t);break}
@@ -53,7 +55,7 @@ function moves(list,who,ch){if(!Array.isArray(list)||!S)return;if(S.mv?.day!==S.
   case'go':if(who==='theo')startRun();break;
   case'lure_grant':if(who==='grant')lure();break}}save()}
 /* Clear intentions work even with live replies turned off */
-function instinct(who,t,ch){const did=routes(who,t,ch);hearsay(who,t,ch);
+function instinct(who,t,ch){const did=routes(who,t,ch);if(who==='grant'){did.push(...grantHears(t,ch));if(S.lastc&&GOOD.test(t)&&!THREAT.test(t))spare()}if((who==='grant'||who==='marcy')&&QUIT.test(t)){quitting();did.push('The player has just resigned. Nobody has ever resigned. Tell them the People Team will be in touch.')}hearsay(who,t,ch);
  if(who==='theo'&&S.esc.st==='planned'&&GO.test(t)&&!/\b(don.?t|not|wait)\b/i.test(t)){if(startRun())did.push('Theo has just stood up and left his desk because the player said go.')}
  else if(who==='theo'&&['none','caught'].includes(S.esc.st)&&S.day>1&&ESC.test(t)){planEscape(ch);did.push('The player just proposed getting Theo out of the building. He is scared and in. He wants to know when to go, and will move only when the player tells him to go.')}
  else if(who==='theo'&&S.day===1&&S.esc.st==='none'&&ESC.test(t)){logit('on the very first day the player told Theo they should both escape');did.push('The player just suggested escaping. It is only Monday. You laugh it off, but it stays with you. Tell them to ask you again tomorrow.')}
@@ -75,6 +77,7 @@ const MOVEDOC=`Moves you may choose from (use the exact keys):
 {"do":"suspect"}  Grant becomes more suspicious
 {"do":"plan_escape"}  only when the player and Theo have just agreed to sneak him out of the building
 {"do":"go"}  only as Theo, when a plan exists and the player just told you to go
+{"do":"reach","how":"truth|lie|kind|threat|deal"}  only as Grant, and only when what they just said truly got to you: truth (about the night in 1998), lie (about a person they say you have), kind (they were good to you for no reason), threat (they frightened or insulted you), deal (they offered to help you or do your job)
 {"do":"lure_grant"}  only as Grant, when the player gives a believable reason for you to come to their desk`;
 const state=()=>`STORY SO FAR\n${(S.log||[]).slice(-16).join('\n')||'Nothing unusual yet.'}\nTHINGS ESTABLISHED IN THIS PLAYTHROUGH (stay consistent with them)\n${(S.facts||[]).slice(-14).map(f=>'- '+f).join('\n')||'- none yet'}\nESCAPE PLAN: ${{none:'none',planned:'Theo has agreed to be snuck out down the stairs. He is waiting for the word.',run:'Theo is on the move right now ('+(S.esc.at||'')+').',out:'Theo walked out of the front door today.',free:'Theo is outside for good.',back:'Theo got out yesterday but woke up at his desk with no memory of it.',caught:'Grant stopped Theo. Theo has forgotten everything about it.'}[S.esc.st]}\nGrant’s suspicion, 0 to 6: ${S.sus||0}`;
 const INST=who=>who==='grant'?['I’ll come to you.']:who==='theo'?(S.esc.st==='run'?['ok','ok going']:S.esc.st==='none'?['ha. it’s monday','ask me again tomorrow']:['wait are you serious','…ok. ok i’m in. you say go and i’ll go','i’ll act like i’m going to the vending machine']):ROUTESAY[who]||null;

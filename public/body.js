@@ -50,7 +50,7 @@ function converse(who,text,ch){const b=bd(who),key=who+'|'+ch;b.prev=b.me;const 
  CV[key]={who,ch,n:1,re:0,did,text,day:S.day,at:W+lag(who),busy:false}}
 function cvTick(){for(const key in CV){const c=CV[key];if(c.day!==S.day||(c.who!=='dara'&&isGone(c.who)&&!(c.who==='theo'&&S.esc.st==='free'&&c.ch==='phone'))){if(!c.busy)delete CV[key];continue}
   if(c.busy||W<c.at||handsFull(c.who,c.ch))continue;c.busy=true;reply1(c,key)}}
-const typeSign=(w,ch,v)=>{if(ch==='phone'){const n=v?w:S.ph.ty===w?0:S.ph.ty;if(n!==S.ph.ty){S.ph.ty=n;phoneSync();emit('phone')}}else if(!!typing[w]!==!!v){typing[w]=v?1:0;emit('chat')}};
+const typeSign=(w,ch,v)=>{if(v){if(ch==='phone'){if(typing[w]){typing[w]=0;emit('chat')}}else if(S.ph.ty===w){S.ph.ty=0;phoneSync();emit('phone')}}if(ch==='phone'){const n=v?w:S.ph.ty===w?0:S.ph.ty;if(n!==S.ph.ty){S.ph.ty=n;phoneSync();emit('phone')}}else if(!!typing[w]!==!!v){typing[w]=v?1:0;emit('chat')}};
 const slow=p=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n({code:'slow'}),45000))]);
 const REACT={up:'👍',heart:'❤️',ha:'😂',eyes:'👀'};
 async function reply1(c,key){const{who,ch}=c,b=bd(who);markRead(who,ch);const wasAway=b.back&&W-b.back.at<90?b.back:null;b.back=null;
@@ -178,6 +178,6 @@ function floorTick(dt){if((ofT-=dt)>0)return;ofT=rnd(35,95)*(1+Object.keys(S.clo
 /* ---------- the clock behind all of it ---------- */
 /* pick up the phone and your hands leave the keyboard */
 const handsOff=()=>{const c=S?.ph?.call,w=c&&Object.keys(WHO).find(onCall);if(w){typeSign(w,'chat',0);typeSign(w,'phone',0)}};
-function bodyTick(dt){W+=dt;worldTick(dt);handsOff();useTick(dt);awayTick(dt);cvTick();mqTick(dt);impulse(dt);floorTick(dt)}
+function bodyTick(dt){W+=dt;worldTick(dt);endsTick(dt);handsOff();useTick(dt);awayTick(dt);cvTick();mqTick(dt);impulse(dt);floorTick(dt)}
 /* a new day, or a different save */
 const bodyReset=()=>{for(const o of[BD,CV,AW])for(const k in o)delete o[k];W+=1000;awT=rnd(70,120);imT=rnd(130,200);ACT.since=ACT.input=W;ACT.gap=null;if(S){S.ph.ty=0;S.mq=(S.mq||[]).filter(q=>!q.x).map(q=>({...q,busy:0,sec:q.day<S.day?Math.min(q.sec,rnd(12,40)):q.sec}));[...S.queue,...S.pq].forEach(q=>{delete q.ms;delete q.ld;delete q.pz})}};
